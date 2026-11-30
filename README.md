@@ -26,12 +26,6 @@ Conexiones configuradas en GrovePi:
 
 Si un relé se activa con nivel LOW, cambiar su valor `NIVEL_ACTIVO_...` de `1` a `0`.
 
-Ejecutar el sistema:
-
-```bash
-python3 main.py
-```
-
 Probar solo la lógica de control, sin hardware:
 
 ```bash
@@ -46,10 +40,10 @@ Instalar desde la carpeta del proyecto en la Raspberry:
 python3 -m pip install -r requirements.txt
 ```
 
-Ejecutar:
+Ejecutar el sistema y la API en un único proceso:
 
 ```bash
-python3 -m uvicorn api:app --host 0.0.0.0 --port 8000
+python3 -m uvicorn api:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
 Consultar desde otro dispositivo conectado a la misma red WiFi:
@@ -61,6 +55,6 @@ Consultar desde otro dispositivo conectado a la misma red WiFi:
 
 Para conocer la IP de la Raspberry, ejecutar `hostname -I` y usar su dirección WiFi.
 
-`/estado` informa las decisiones de control sin accionar actuadores.
+Uvicorn inicia el ciclo de control en un hilo. La API consulta las lecturas y decisiones del último ciclo completado. Las tres rutas responden con HTTP 503 hasta que haya un ciclo válido o si el ciclo falla.
 
 Detener el servidor con `Ctrl+C`.

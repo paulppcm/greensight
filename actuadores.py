@@ -49,17 +49,22 @@ def controlar_ventilador(encendido):
 def aplicar_estado(estado):
     controlar_led(estado["led"])
 
-    # Protección física adicional: bomba y ventilador nunca se energizan juntos.
-    if estado["ventilador"] and estado["bomba"]:
-        controlar_bomba(True)
+    # Apagar el otro actuador antes de encender el que corresponde.
+    if estado["bomba"]:
         controlar_ventilador(False)
-        return
-
-    controlar_bomba(estado["bomba"])
-    controlar_ventilador(estado["ventilador"])
+        controlar_bomba(True)
+    else:
+        controlar_bomba(False)
+        controlar_ventilador(estado["ventilador"])
 
 
 def apagar_todo():
-    controlar_led(False)
-    controlar_bomba(False)
-    controlar_ventilador(False)
+    error = None
+    for controlar in (controlar_bomba, controlar_ventilador, controlar_led):
+        try:
+            controlar(False)
+        except Exception as fallo:
+            if error is None:
+                error = fallo
+    if error is not None:
+        raise error

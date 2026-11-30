@@ -1,10 +1,9 @@
-"""Punto de entrada y coordinación de GreenSight."""
-
-import time
+"""Ciclo de control y coordinación de GreenSight."""
 
 import actuadores
 import config
 import control
+import estado_actual
 import lcd
 import sensores
 
@@ -65,29 +64,28 @@ def detener_sistema(error=None):
             lcd.bus = None
 
 
-def main():
+def ejecutar_ciclo(detener):
+    error = None
     try:
         actuadores.inicializar_actuadores()
         sensores.inicializar_sensores()
         lcd.inicializar_lcd()
         pantalla = 0
 
-        while True:
+        while not detener.is_set():
             datos = sensores.leer_sensores()
             estado = control.aplicar_control(datos)
             actuadores.aplicar_estado(estado)
             lcd.mostrar_estado(datos, estado, pantalla)
             mostrar_terminal(datos, estado)
+            estado_actual.publicar(datos, estado)
             pantalla = (pantalla + 1) % 3
-            time.sleep(config.TIEMPO_ACTUALIZACION)
+            detener.wait(config.TIEMPO_ACTUALIZACION)
 
-    except KeyboardInterrupt:
-        detener_sistema()
-        print("Sistema detenido")
-    except Exception as error:
-        print(f"Error en GreenSight: {error}")
+    except Exception as fallo:
+        error = fallo
+    finally:
+        estado_actual.invalidar()
         detener_sistema(error)
-
-
-if __name__ == "__main__":
-    main()
+        if error is not None:
+            print(f"Error en GreenSight: {error}")

@@ -1,20 +1,29 @@
 """API local para consultar los sensores y las decisiones de GreenSight."""
 
+import asyncio
 from contextlib import asynccontextmanager
+from threading import Event, Thread
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-import sensores
-import control
+import estado_actual
+from main import ejecutar_ciclo
 
 
 @asynccontextmanager
 async def iniciar_api(app):
-    """Prepara las entradas de los sensores antes de recibir peticiones."""
-    sensores.inicializar_sensores()
-    yield
+    """Inicia el ciclo de control y espera su apagado al cerrar la API."""
+    estado_actual.invalidar()
+    detener = Event()
+    hilo = Thread(target=ejecutar_ciclo, args=(detener,), name="greensight-control")
+    hilo.start()
+    try:
+        yield
+    finally:
+        detener.set()
+        await asyncio.to_thread(hilo.join)
 
 
 app = FastAPI(lifespan=iniciar_api)
@@ -28,31 +37,31 @@ app.add_middleware(
 )
 
 
+def sin_mediciones():
+    return JSONResponse(
+        status_code=503,
+        content={"error": "No se pudieron leer los sensores"},
+    )
+
+
 @app.get("/")
 def inicio():
+    if estado_actual.consultar() is None:
+        return sin_mediciones()
     return {"sistema": "GreenSight", "estado": "activo"}
 
 
 @app.get("/sensores")
 def obtener_sensores():
-    try:
-        datos = sensores.leer_sensores()
-    except Exception:
-        return JSONResponse(
-            status_code=503,
-            content={"error": "No se pudieron leer los sensores"},
-        )
-    return datos
+    estado = estado_actual.consultar()
+    if estado is None:
+        return sin_mediciones()
+    return estado["datos"]
 
 
 @app.get("/estado")
 def obtener_estado():
-    try:
-        datos = sensores.leer_sensores()
-    except Exception:
-        return JSONResponse(
-            status_code=503,
-            content={"error": "No se pudieron leer los sensores"},
-        )
-    decision = control.aplicar_control(datos)
-    return {"datos": datos, "control": decision}
+    estado = estado_actual.consultar()
+    if estado is None:
+        return sin_mediciones()
+    return estado
