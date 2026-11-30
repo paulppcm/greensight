@@ -55,6 +55,14 @@ def escribir_lcd(linea1, linea2):
             time.sleep(0.00005)
 
 
+def mostrar_ip(ip):
+    cambiar_color(0, 255, 255)
+    if ip is None:
+        escribir_lcd("GreenSight", "Sin WiFi")
+    else:
+        escribir_lcd("IP GreenSight:", ip)
+
+
 def mostrar_estado(datos, estado, pantalla):
     alerta = estado["alerta_luz"]
     if alerta == "CRITICA":

@@ -7,6 +7,7 @@ import config
 import control
 import estado_actual
 import lcd
+import red
 import sensores
 
 
@@ -72,7 +73,7 @@ def ejecutar_ciclo(detener):
         actuadores.inicializar_actuadores()
         sensores.inicializar_sensores()
         lcd.inicializar_lcd()
-        pantalla = 0
+        ip_mostrada = object()
 
         while not detener.is_set():
             print("[Diagnóstico] Leyendo sensores", flush=True)
@@ -81,11 +82,13 @@ def ejecutar_ciclo(detener):
             estado = control.aplicar_control(datos)
             print("[Diagnóstico] Actualizando actuadores", flush=True)
             actuadores.aplicar_estado(estado)
-            print("[Diagnóstico] Actualizando LCD", flush=True)
-            lcd.mostrar_estado(datos, estado, pantalla)
+            ip = red.obtener_ip()
+            if ip != ip_mostrada:
+                print("[Diagnóstico] Actualizando LCD", flush=True)
+                lcd.mostrar_ip(ip)
+                ip_mostrada = ip
             mostrar_terminal(datos, estado)
             estado_actual.publicar(datos, estado)
-            pantalla = (pantalla + 1) % 3
             detener.wait(config.TIEMPO_ACTUALIZACION)
 
     except Exception as fallo:
