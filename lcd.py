@@ -9,6 +9,8 @@ from config import BUS_I2C, CARACTERES_LCD, LCD_ADDR, RGB_ADDR
 
 # Abrir el bus solo al inicializar, nunca al importar el módulo.
 bus = None
+_color_mostrado = None
+_lineas_mostradas = None
 
 
 def comando(valor):
@@ -20,7 +22,9 @@ def comando(valor):
 
 
 def inicializar_lcd():
-    global bus
+    global bus, _color_mostrado, _lineas_mostradas
+    _color_mostrado = None
+    _lineas_mostradas = None
     bus = smbus.SMBus(BUS_I2C)
     time.sleep(0.05)
     comando(0x28)  # Dos líneas y caracteres de 5x8 puntos.
@@ -40,19 +44,35 @@ def inicializar_lcd():
 
 
 def cambiar_color(r, g, b):
+    global _color_mostrado
+    color = (r, g, b)
+    if color == _color_mostrado:
+        return
+
+    _color_mostrado = None
     bus.write_byte_data(RGB_ADDR, 0x06, r)
     bus.write_byte_data(RGB_ADDR, 0x07, g)
     bus.write_byte_data(RGB_ADDR, 0x08, b)
+    _color_mostrado = color
 
 
 def escribir_lcd(linea1, linea2):
-    for direccion, texto in ((0x80, linea1), (0xC0, linea2)):
+    global _lineas_mostradas
+    # Rellenar con espacios elimina los restos del mensaje anterior.
+    lineas = tuple(
+        str(linea)[:CARACTERES_LCD].ljust(CARACTERES_LCD)
+        for linea in (linea1, linea2)
+    )
+    if lineas == _lineas_mostradas:
+        return
+
+    _lineas_mostradas = None
+    for direccion, texto in zip((0x80, 0xC0), lineas):
         comando(direccion)
-        # Rellenar con espacios elimina los restos del mensaje anterior.
-        texto = str(texto)[:CARACTERES_LCD].ljust(CARACTERES_LCD)
         for caracter in texto:
             bus.write_byte_data(LCD_ADDR, 0x40, ord(caracter))
             time.sleep(0.00005)
+    _lineas_mostradas = lineas
 
 
 def mostrar_ip(ip):
@@ -65,10 +85,11 @@ def mostrar_ip(ip):
 
 def mostrar_estado(datos, estado, pantalla):
     alerta = estado["alerta_luz"]
-    if alerta == "CRITICA":
+    # La tercera pantalla muestra la alerta cuando corresponde.
+    if pantalla == 2 and alerta == "CRITICA":
         cambiar_color(255, 0, 0)
         escribir_lcd("ALERTA LUZ", "LED ENCENDIDO")
-    elif alerta == "BAJA":
+    elif pantalla == 2 and alerta == "BAJA":
         cambiar_color(255, 255, 0)
         escribir_lcd(f"Luz: {datos['luz']}", "LED ENCENDIDO")
     elif pantalla == 0:

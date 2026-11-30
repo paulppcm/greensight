@@ -61,7 +61,7 @@ def obtener_sensores():
 
 @app.get("/estado")
 def obtener_estado():
-    estado = estado_actual.consultar()
+    estado = estado_actual.consultar(registrar_actividad=True)
     if estado is None:
         return sin_mediciones()
     return estado

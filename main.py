@@ -73,7 +73,7 @@ def ejecutar_ciclo(detener):
         actuadores.inicializar_actuadores()
         sensores.inicializar_sensores()
         lcd.inicializar_lcd()
-        ip_mostrada = object()
+        pantalla = 0
 
         while not detener.is_set():
             print("[Diagnóstico] Leyendo sensores", flush=True)
@@ -83,10 +83,12 @@ def ejecutar_ciclo(detener):
             print("[Diagnóstico] Actualizando actuadores", flush=True)
             actuadores.aplicar_estado(estado)
             ip = red.obtener_ip()
-            if ip != ip_mostrada:
-                print("[Diagnóstico] Actualizando LCD", flush=True)
+            if ip is None or not estado_actual.hay_usuario_activo():
                 lcd.mostrar_ip(ip)
-                ip_mostrada = ip
+                pantalla = 0
+            else:
+                lcd.mostrar_estado(datos, estado, pantalla)
+                pantalla = (pantalla + 1) % 3
             mostrar_terminal(datos, estado)
             estado_actual.publicar(datos, estado)
             detener.wait(config.TIEMPO_ACTUALIZACION)
