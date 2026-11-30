@@ -1,5 +1,7 @@
 """Ciclo de control y coordinación de GreenSight."""
 
+import traceback
+
 import actuadores
 import config
 import control
@@ -73,9 +75,13 @@ def ejecutar_ciclo(detener):
         pantalla = 0
 
         while not detener.is_set():
+            print("[Diagnóstico] Leyendo sensores", flush=True)
             datos = sensores.leer_sensores()
+            print("[Diagnóstico] Calculando decisiones de control", flush=True)
             estado = control.aplicar_control(datos)
+            print("[Diagnóstico] Actualizando actuadores", flush=True)
             actuadores.aplicar_estado(estado)
+            print("[Diagnóstico] Actualizando LCD", flush=True)
             lcd.mostrar_estado(datos, estado, pantalla)
             mostrar_terminal(datos, estado)
             estado_actual.publicar(datos, estado)
@@ -84,6 +90,7 @@ def ejecutar_ciclo(detener):
 
     except Exception as fallo:
         error = fallo
+        traceback.print_exc()
     finally:
         estado_actual.invalidar()
         detener_sistema(error)
