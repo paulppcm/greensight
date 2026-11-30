@@ -3,13 +3,16 @@
 import asyncio
 from contextlib import asynccontextmanager
 from threading import Event, Thread
+from typing import Any
 
-from fastapi import FastAPI
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+import configuracion
 import estado_actual
 from main import ejecutar_ciclo
+from plantas import consultar_perfiles
 
 
 @asynccontextmanager
@@ -32,7 +35,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_credentials=False,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -65,3 +68,31 @@ def obtener_estado():
     if estado is None:
         return sin_mediciones()
     return estado
+
+
+@app.get("/plantas")
+def listar_plantas():
+    return consultar_perfiles()
+
+
+@app.get("/configuracion")
+def obtener_configuracion():
+    return configuracion.consultar()
+
+
+@app.post("/configuracion")
+def actualizar_configuracion(datos: Any = Body(...)):
+    try:
+        return configuracion.actualizar(datos)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except OSError as error:
+        raise HTTPException(status_code=500, detail="No se pudo guardar la configuración.") from error
+
+
+@app.post("/configuracion/restaurar")
+def restaurar_configuracion():
+    try:
+        return configuracion.restaurar()
+    except OSError as error:
+        raise HTTPException(status_code=500, detail="No se pudo guardar la configuración restaurada.") from error

@@ -1,12 +1,20 @@
 """Pruebas de la lógica de control sin acceder al hardware."""
 
 import unittest
+from unittest.mock import patch
 
 import config
+import configuracion
 import control
 
 
 class ControlGreenSightTest(unittest.TestCase):
+    def setUp(self):
+        valores_test = {"parametros": configuracion.consultar_perfiles()["TEST"]}
+        consulta = patch.object(configuracion, "consultar", return_value=valores_test)
+        consulta.start()
+        self.addCleanup(consulta.stop)
+
     def test_luz_baja_enciende_led(self):
         estado = control.controlar_luz(config.LUZ_BAJA)
         self.assertTrue(estado["led"])

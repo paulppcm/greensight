@@ -17,10 +17,10 @@ NIVEL_ACTIVO_VENTILADOR = 1
 VALOR_SUELO_SECO = 907
 VALOR_SUELO_HUMEDO = 811
 
+# Umbrales originales del perfil TEST.
 LUZ_MUY_BAJA = 100
 LUZ_BAJA = 300
 
-# Parámetros iniciales de control. Más adelante podrán venir desde la app.
 TEMPERATURA_MAX = 28
 HUMEDAD_SUELO_MIN = 40
 
